@@ -151,7 +151,7 @@ jobs:
       # manifest digest. Not a CRA obligation for non-commercial AGPL use, but
       # a ready-made artifact for audits / hospital procurement questions.
       - name: Generate SBOM
-        uses: anchore/sbom-action@v0.24.3
+        uses: anchore/sbom-action@v0.24.4
         with:
           image: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}@${{ steps.build.outputs.digest }}
           format: cyclonedx-json

@@ -23,13 +23,22 @@ from fastapi import Depends
 from sqlmodel import Session, SQLModel, create_engine
 
 # Import the centralized database URI
+from backend.components.modules.env import env_or_file
 from backend.components.sql.db_config import SQLALCHEMY_URI
 
+# Statement logging writes every query with its parameters (usernames, titles,
+# ...) to the container log. Off by default; SQL_ECHO=true for debugging only.
+SQL_ECHO = (env_or_file("SQL_ECHO", "false") or "").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+)
+
 if SQLALCHEMY_URI.startswith("postgresql"):
-    engine = create_engine(SQLALCHEMY_URI, echo=True)
+    engine = create_engine(SQLALCHEMY_URI, echo=SQL_ECHO)
 else:
     engine = create_engine(
-        SQLALCHEMY_URI, echo=True, connect_args={"check_same_thread": False}
+        SQLALCHEMY_URI, echo=SQL_ECHO, connect_args={"check_same_thread": False}
     )
 
 

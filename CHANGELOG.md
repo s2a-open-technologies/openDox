@@ -12,6 +12,15 @@ section as the GitHub Release notes.
 
 ## [Unreleased]
 
+### Fixed
+- **Log no longer contains user text** — `GET /record/{id}` printed the whole decrypted record, and SQL statement
+  logging (`echo=True`) wrote every query with its parameters to the container log. SQL logging is now off by default
+  (`SQL_ECHO=true` to debug); `LOG_LEVEL` controls the rest.
+- **System tab no longer hangs when object storage is unreachable** — boto3 timeouts (5 s connect, 2 attempts), a 8 s
+  limit per service check, and the S3 error is now logged. Audio download answers 404 instead of 500 on a connection
+  error.
+- `garage-init`: `curl` calls have timeouts, so a hanging admin API no longer blocks silently.
+
 ## [0.12.1] — 2026-11-26
 
 ### Added

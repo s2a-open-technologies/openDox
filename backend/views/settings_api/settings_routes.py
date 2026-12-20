@@ -592,7 +592,8 @@ async def get_services_health(db: SessionDep):
         try:
             await asyncio.to_thread(audio_storage.head_bucket)
             return {"name": "Objekt-Speicher (S3)", "status": "online"}
-        except Exception:
+        except Exception as exc:
+            logger.warning("S3 health check failed: %s", exc)
             return {"name": "Objekt-Speicher (S3)", "status": "offline"}
 
     def check_encryption_key() -> str:
@@ -611,14 +612,21 @@ async def get_services_health(db: SessionDep):
             return "match"
         return "mismatch"
 
+    async def bounded(name: str, check):
+        # One hanging service must not hold back the whole System tab.
+        try:
+            return await asyncio.wait_for(check(), timeout=8)
+        except Exception:
+            return {"name": name, "status": "offline"}
+
     services = await asyncio.gather(
-        check_postgres(),
-        check_redis(),
-        check_whisper(),
-        check_parakeet(),
-        check_llm(),
-        check_entityguard(),
-        check_s3(),
+        bounded("Datenbank", check_postgres),
+        bounded("Cache", check_redis),
+        bounded("Transkription", check_whisper),
+        bounded("Live", check_parakeet),
+        bounded("LLM", check_llm),
+        bounded("PII", check_entityguard),
+        bounded("Objekt-Speicher (S3)", check_s3),
     )
     return {
         "services": [{"name": "Backend", "status": "online"}, *services],

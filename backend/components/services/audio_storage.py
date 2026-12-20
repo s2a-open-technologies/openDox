@@ -18,7 +18,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """
 
 import boto3
-from botocore.exceptions import ClientError
+from botocore.config import Config
+from botocore.exceptions import BotoCoreError, ClientError
 
 from backend.components.modules.env import env_or_file
 from backend.components.modules.logger import get_logger
@@ -39,6 +40,13 @@ if S3_ENDPOINT_URL and S3_BUCKET:
         aws_access_key_id=S3_ACCESS_KEY_ID,
         aws_secret_access_key=S3_SECRET_ACCESS_KEY,
         region_name=S3_REGION,
+        # boto3 defaults (60 s connect, 5 retries) let an unreachable bucket
+        # block a request for minutes — the System tab and downloads hung.
+        config=Config(
+            connect_timeout=5,
+            read_timeout=60,
+            retries={"max_attempts": 2, "mode": "standard"},
+        ),
     )
 else:
     logger.warning(
@@ -79,6 +87,9 @@ def download_bytes(key: str) -> bytes | None:
         if error_code in ("NoSuchKey", "404"):
             return None
         logger.warning(f"[S3] Failed to download key {key}: {e}")
+        return None
+    except BotoCoreError as e:
+        logger.warning(f"[S3] Storage unreachable for key {key}: {e}")
         return None
 
 

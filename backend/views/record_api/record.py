@@ -686,7 +686,7 @@ async def websocket_record(websocket: WebSocket, db: SessionDep):
                 continue
 
             # Ignoriere sonstige Nachrichtentypen
-            print(f"[WS-UNKNOWN] {msg}")
+            print("[WS-UNKNOWN] unsupported message type")
             continue
 
     except Exception as e:
@@ -1175,7 +1175,6 @@ async def get_record(
 ):
     """Retrieves the information for the specific record"""
     record = db.get(Record, record_id)
-    print(record)
     if not record:
         raise HTTPException(status_code=404, detail="Record not found")
     _require_owner(current_user, record.user_id)
